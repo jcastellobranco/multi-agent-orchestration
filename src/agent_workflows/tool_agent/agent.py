@@ -1,7 +1,9 @@
 """Bounded tool-calling agent: model proposes tool calls, policy decides, tools run read-only.
 
 Terminal outcomes are explicit: answered, insufficient_evidence, blocked,
-budget_exceeded or error. Every run keeps a run id, per-step trace, token
+pending_approval, budget_exceeded or error. Optional controls: an external policy
+gate consulted before every tool call (fails closed) and human approval for tools
+with side effects. Every run keeps a run id, per-step trace, token
 counts, estimated cost and latency.
 """
 from __future__ import annotations
@@ -13,6 +15,8 @@ from time import perf_counter
 from uuid import uuid4
 
 from ..guardrails import GuardrailViolation, validate_input
+from .approvals import ApprovalStore
+from .gate import Gate
 from .model import ChatModel, ModelError
 from .tools import MAX_RESULT_CHARS, Tool, ToolError
 from . import tracing
@@ -56,12 +60,18 @@ class ToolAgent:
     pricing: Pricing = field(default_factory=Pricing)
     # Evaluation only: keep tool arguments in the trace so scorers can inspect them.
     record_arguments: bool = False
+    # External policy decision point (agent-guardrail-lab). None = in-process checks only.
+    gate: Gate | None = None
+    allow_flagged: bool = True
+    # Required when any tool has requires_approval=True; such calls are proposed, never run.
+    approvals: ApprovalStore | None = None
 
     def run(self, question: str) -> dict:
         run_id, started = str(uuid4()), perf_counter()
         state = {"run_id": run_id, "model": self.model.name, "status": "error", "answer": "",
                  "steps": [], "tool_calls": 0, "llm_calls": 0, "input_tokens": 0, "output_tokens": 0,
-                 "cost_usd": 0.0, "tools_used": [], "blocked_tool_calls": 0}
+                 "cost_usd": 0.0, "tools_used": [], "blocked_tool_calls": 0, "policy_blocks": 0,
+                 "pending_approvals": []}
         with tracing.span("invoke_agent", **{"gen_ai.operation.name": "invoke_agent",
                                              "gen_ai.request.model": self.model.name,
                                              "agent.run_id": run_id}) as root:
@@ -113,6 +123,11 @@ class ToolAgent:
                         return self._finish(state, started, root)
                     messages.append({"role": "tool", "tool_call_id": tool_call.id,
                                      "content": self._invoke(tool_call, state)})
+                if state["pending_approvals"]:
+                    ids = ", ".join(a["id"] for a in state["pending_approvals"])
+                    state.update(status="pending_approval",
+                                 answer=f"Waiting for human approval: {ids}. Nothing was executed.")
+                    return self._finish(state, started, root)
             state.update(status="budget_exceeded", answer="Step budget exceeded without a final answer")
             return self._finish(state, started, root)
 
@@ -133,14 +148,35 @@ class ToolAgent:
                     raise ToolError(f"Tool {tool_call.name!r} is not authorized")
                 if tool_call.arguments is None:
                     raise ToolError("Arguments were not valid JSON")
-                result = tool.fn(**tool.validate(tool_call.arguments))
+                arguments = tool.validate(tool_call.arguments)
+                if self.gate is not None:
+                    decision = self.gate.check(tool.name, arguments)
+                    entry["policy"] = decision.to_trace()
+                    tool_span.set_attribute("policy.outcome", decision.outcome)
+                    if decision.outcome == "block" or (decision.outcome == "flag" and not self.allow_flagged):
+                        state["policy_blocks"] += 1
+                        entry["status"] = "blocked_by_policy"
+                        raise ToolError(f"Blocked by policy: {', '.join(decision.reasons) or decision.outcome}")
+                if tool.requires_approval:
+                    if self.approvals is None:
+                        raise ToolError(f"Tool {tool.name!r} needs human approval, which is not configured")
+                    proposal = self.approvals.request(state["run_id"], tool.name, arguments)
+                    entry["status"] = "pending_approval"
+                    entry["approval_id"] = proposal["id"]
+                    if proposal["status"] == "pending":
+                        state["pending_approvals"].append({"id": proposal["id"], "tool": tool.name})
+                    result = {"status": proposal["status"], "approval_id": proposal["id"],
+                              "note": "A person must approve this action; it has not been executed."}
+                else:
+                    result = tool.fn(**arguments)
                 content = json.dumps(result, default=str)
                 if len(content) > MAX_RESULT_CHARS:
                     content = content[:MAX_RESULT_CHARS] + '..."[truncated]"'
                 if tool_call.name not in state["tools_used"]:
                     state["tools_used"].append(tool_call.name)
             except ToolError as exc:
-                entry["status"] = "rejected"
+                if entry["status"] == "ok":
+                    entry["status"] = "rejected"
                 content = json.dumps({"error": str(exc)})
             except Exception:  # tool bug: never leak internals to the model
                 entry["status"] = "failed"

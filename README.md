@@ -163,6 +163,17 @@ python -m agent_workflows.tool_agent.evals --model qwen2.5:7b-instruct
 
 See [Tool agent design, metrics and limits](docs/TOOL_AGENT.md) and [ADR 0001](docs/adr/0001-provider-backed-tool-agent.md).
 
+## Agent restrictions: what stops a harmful action (new)
+
+The tool agent runs behind four independent layers: an external policy gate (agent-guardrail-lab, fails closed), human approval for side effects (a refund is proposed, a named person approves, it runs once, everything is audited), a Docker sandbox for model-written code (no network, read-only, non-root, resource limits), and cumulative limits that stop splitting one large refund into many small ones.
+
+```bash
+python -m agent_workflows.tool_agent.demo             # scripted walkthrough of every restriction, no API key
+python -m agent_workflows.tool_agent.sandbox_redteam  # 13 escape attempts against the sandbox (needs Docker)
+```
+
+See [Agent restrictions](docs/AGENT_RESTRICTIONS.md) and [ADR 0002](docs/adr/0002-agent-restrictions.md).
+
 ## Tests and operational commands
 
 ```bash

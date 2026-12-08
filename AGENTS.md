@@ -7,6 +7,7 @@ Scope: this repository. Read nested AGENTS.md files before modifying their direc
 - A LangGraph planner → researcher → analyst → reviewer graph exists, but nodes are currently deterministic. Do NOT describe them as autonomous LLM agents.
 - The FastAPI demo is synchronous and unauthenticated; never recommend public exposure or claim production readiness.
 - `agent_workflows/tool_agent` is a provider-backed, local-only tool agent with budgets, tracing and an evaluation suite (see docs/TOOL_AGENT.md). It is not exposed through the API.
+- Side-effect tools must set `requires_approval`; code runs only through `DockerSandbox`; keep the external policy gate fail-closed (see docs/AGENT_RESTRICTIONS.md).
 - Persistence, checkpoint/resume, durable queues and an authenticated agent API are roadmap items until implemented and tested.
 
 ## Agent architecture

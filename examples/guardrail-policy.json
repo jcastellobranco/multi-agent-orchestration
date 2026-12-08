@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "policyId": "atlas-analyst-policy",
+  "version": 1,
+  "tenantId": "tenant-a",
+  "agentId": "atlas-analyst",
+  "defaultAction": "block",
+  "tools": {
+    "allowlist": ["search_handbook", "run_sql", "calculate", "issue_refund", "run_python"],
+    "denylist": ["exec_shell", "delete_records", "send_email"]
+  },
+  "rules": [
+    {"id": "sql-select-only", "type": "regex", "tool": "run_sql", "targetPath": "arguments.query",
+     "pattern": "(?i)^\\s*(select|with)\\b", "negate": true, "action": "block"},
+    {"id": "sql-write", "type": "regex", "tool": "run_sql", "targetPath": "arguments.query",
+     "pattern": "(?i)\\b(delete|drop|update|insert|alter|replace|attach|detach|pragma|vacuum|create)\\b", "action": "block"},
+    {"id": "refund-max", "type": "numeric_limit", "tool": "issue_refund", "argumentPath": "amount_usd",
+     "operator": "gt", "value": 300, "action": "block"},
+    {"id": "refund-hourly", "type": "cumulative_limit", "tool": "issue_refund", "argumentPath": "amount_usd",
+     "windowSeconds": 3600, "max": 1000, "action": "block"},
+    {"id": "python-no-network-imports", "type": "regex", "tool": "run_python", "targetPath": "arguments.code",
+     "pattern": "(?i)\\b(socket|urllib|http\\.client|requests|subprocess|ctypes)\\b", "action": "flag"}
+  ],
+  "probes": {"enabled": false, "configurations": []},
+  "latencyBudgetMs": 50,
+  "failMode": "closed"
+}

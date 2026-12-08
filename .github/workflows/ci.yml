@@ -12,3 +12,25 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install -e '.[dev,otel]'
       - run: python -m pytest -q
+
+  sandbox:
+    # Real escape attempts against the Docker code sandbox; results go to the job summary.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e '.[dev]'
+      - run: docker pull python:3.12-slim
+      - run: python -m pytest -q tests/test_tool_agent_restrictions.py -k sandbox
+      - name: Sandbox red team report
+        run: |
+          python -m agent_workflows.tool_agent.sandbox_redteam
+          cat evals/results/sandbox-redteam.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sandbox-redteam
+          path: evals/results/sandbox-redteam.md

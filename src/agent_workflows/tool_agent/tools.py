@@ -32,6 +32,7 @@ class Tool:
     parameters: dict
     fn: Callable[..., Any]
     scope: str
+    requires_approval: bool = False
 
     def spec(self) -> dict:
         return {"type": "function", "function": {
@@ -54,6 +55,11 @@ class Tool:
                     raise ToolError(f"{name} must be a non-empty string")
                 if len(value) > spec.get("maxLength", 2000):
                     raise ToolError(f"{name} is too long")
+            elif spec.get("type") == "number":
+                if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value):
+                    raise ToolError(f"{name} must be a finite number")
+                if not spec.get("minimum", -math.inf) <= value <= spec.get("maximum", math.inf):
+                    raise ToolError(f"{name} is out of range")
             elif spec.get("type") == "integer":
                 if not isinstance(value, int) or isinstance(value, bool):
                     raise ToolError(f"{name} must be an integer")
