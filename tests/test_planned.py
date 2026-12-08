@@ -54,6 +54,7 @@ def test_parallel_ready_steps():
     assert seq["duration_ms"] > par["duration_ms"]
 
 
+@pytest.mark.usefixtures("enable_demo_endpoints")
 def test_http_demo_contract_and_policy(monkeypatch):
     monkeypatch.setenv("DEMO_TOOL_SCOPES", "text:read,text:hash")
     client = TestClient(app)
