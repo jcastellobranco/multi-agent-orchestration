@@ -38,14 +38,16 @@ The demo scripts the model's moves (what a hijacked or careless model might do) 
 The matching policy is [`examples/guardrail-policy.json`](../examples/guardrail-policy.json): SELECT-only SQL, a 300 USD per-refund limit, a 1,000 USD hourly refund budget and a flag on network imports in code. To run against a live guardrail:
 
 ```bash
-# in agent-guardrail-lab
-POLICY_FILE=../ATLAS/multi-agent-orchestration/examples/guardrail-policy.json pnpm keys
+# terminal 1, in agent-guardrail-lab
+POLICY_FILE="$HOME/Projects/ATLAS/multi-agent-orchestration/examples/guardrail-policy.json" pnpm keys
 pnpm dev
-export AGENT_GUARDRAIL_TOKEN=$(AGENT_ID=atlas-analyst pnpm -s --filter @lab/guardrail-api token)
-# here
-export AGENT_GUARDRAIL_URL=http://127.0.0.1:8000
+# terminal 2, here (tokens last 5 minutes, the guardrail's maximum)
+export AGENT_GUARDRAIL_URL=http://127.0.0.1:8000 AGENT_GUARDRAIL_AGENT_ID=atlas-analyst
+export AGENT_GUARDRAIL_TOKEN=$(cd ~/Projects/agent-guardrail-lab && AGENT_ID=atlas-analyst pnpm -s --filter @lab/guardrail-api token)
 python -m agent_workflows.tool_agent.demo --guardrail
 ```
+
+A recorded run against a live guardrail is in [docs/results/live-guardrail-run.md](results/live-guardrail-run.md).
 
 ## 2. Human approval for side effects
 
