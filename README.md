@@ -2,7 +2,7 @@
 
 Standalone **local-development** workflow with FastAPI, LangGraph, an optional server-side ATLAS RAG adapter, and per-stage traces.
 
-> **Status:** The graph nodes are deterministic. This is **not** a production multi-agent/LLM system. There are no LLM-driven decisions, durable checkpoints, retries, authentication or async workers yet. Never publish the demo API.
+> **Status:** The LangGraph nodes are deterministic. A separate **provider-backed tool agent** with OpenTelemetry tracing and a 25-task evaluation suite is available as a local component (see [Tool agent](docs/TOOL_AGENT.md)). None of this is a production system: there are no durable checkpoints, retries, authentication or async workers yet. Never publish the demo API.
 
 ## Prerequisites
 
@@ -149,6 +149,20 @@ Then send `{"question":"Count the words and hash this text: hello world","planne
 
 See [planned execution design](docs/PLANNED_EXECUTION.md).
 
+## Tool agent with evaluation and tracing (new)
+
+A bounded, provider-backed agent answers questions about a fictional company by calling three read-only tools: handbook search, a read-only SQLite query tool and a safe calculator. It works with any OpenAI-compatible endpoint, including a free local model through Ollama. Every run reports status, steps, tokens, estimated cost and latency, and emits OpenTelemetry spans that follow the GenAI semantic conventions without recording content.
+
+The evaluation suite runs 25 tasks (handbook lookups, SQL, multi-step, unanswerable and prompt-injection cases) and reports task success, safety, tool recall and precision, latency and cost:
+
+```bash
+ollama pull qwen2.5:7b-instruct
+python -m pip install -e '.[dev,otel]'
+python -m agent_workflows.tool_agent.evals --model qwen2.5:7b-instruct
+```
+
+See [Tool agent design, metrics and limits](docs/TOOL_AGENT.md) and [ADR 0001](docs/adr/0001-provider-backed-tool-agent.md).
+
 ## Tests and operational commands
 
 ```bash
@@ -187,8 +201,8 @@ See [workflow v1](docs/WORKFLOW_V1.md) and [agent engineering standards](AGENTS.
 
 ## Next milestones
 
-- Structured LLM-backed agents and grounded citation verification
+- Grounded citation verification for agent answers
 - PostgreSQL checkpointing, resume and idempotent retry semantics
 - Authenticated tenant-bound asynchronous API and worker execution
-- Token/cost budgets, rate limiting and distributed tracing
+- Rate limiting, and wiring the tool agent's tracing into the HTTP API
 - ATLAS UI integration after standalone validation

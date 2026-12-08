@@ -6,7 +6,8 @@ Scope: this repository. Read nested AGENTS.md files before modifying their direc
 - Standalone portfolio/reference service integrated with ATLAS RAG through a server-side HTTP adapter.
 - A LangGraph planner → researcher → analyst → reviewer graph exists, but nodes are currently deterministic. Do NOT describe them as autonomous LLM agents.
 - The FastAPI demo is synchronous and unauthenticated; never recommend public exposure or claim production readiness.
-- Persistence, checkpoint/resume, durable queues, provider-backed agents and token budgets are roadmap items until implemented and tested.
+- `agent_workflows/tool_agent` is a provider-backed, local-only tool agent with budgets, tracing and an evaluation suite (see docs/TOOL_AGENT.md). It is not exposed through the API.
+- Persistence, checkpoint/resume, durable queues and an authenticated agent API are roadmap items until implemented and tested.
 
 ## Agent architecture
 - Define explicit responsibilities and typed input/output state for every node.
