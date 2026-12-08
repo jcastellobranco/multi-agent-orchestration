@@ -27,6 +27,7 @@ def test_bounds():
         run_workflow("ok", [{"source": "a", "text": "b"}] * 11)
 
 
+@pytest.mark.usefixtures("enable_demo_endpoints")
 def test_api_contract():
     client = TestClient(app)
     response = client.post("/v1/workflows/run", json={

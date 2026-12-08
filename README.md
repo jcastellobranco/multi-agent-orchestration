@@ -190,6 +190,7 @@ For updates, run `git pull origin main` before rebuilding.
 | Symptom | Check |
 | --- | --- |
 | Port 8090 already allocated | Stop the other listener or change the left side of the Compose port mapping |
+| Any `/v1/*/run` route returns 404 | Demo routes are off by default. For trusted local development only, set `ATLAS_ENABLE_DEMO_ENDPOINTS=true` (already set in `compose.agent-demo.yml`) |
 | `/v1/graphs/run` returns 503 | Set `ATLAS_RAG_URL`, `ATLAS_RAG_API_KEY` and `ATLAS_TENANT_ID` |
 | `/v1/graphs/run` returns 502 | Check RAG container/network, service credentials and upstream logs |
 | `rag` hostname not found | The agent container must share a Docker network with the RAG container |

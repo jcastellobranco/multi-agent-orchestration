@@ -45,6 +45,7 @@ def test_atlas_adapter_rejects_untrusted_plain_http(monkeypatch):
         atlas_search("Question?")
 
 
+@pytest.mark.usefixtures("enable_demo_endpoints")
 def test_graph_api_contract(monkeypatch):
     from agent_workflows import api
     monkeypatch.setattr(api, "run_graph", lambda question: {"status": "reviewed", "question": question})
@@ -53,6 +54,7 @@ def test_graph_api_contract(monkeypatch):
     assert client.post("/v1/graphs/run", json={"question": ""}).status_code == 422
 
 
+@pytest.mark.usefixtures("enable_demo_endpoints")
 def test_graph_api_does_not_expose_provider_exception(monkeypatch):
     from agent_workflows import api
     def fail(question):

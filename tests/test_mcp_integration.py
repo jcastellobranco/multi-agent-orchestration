@@ -62,6 +62,7 @@ def test_mcp_server_config_default_deny(monkeypatch, tmp_path):
         server_config()
 
 
+@pytest.mark.usefixtures("enable_demo_endpoints")
 def test_integrated_api_uses_server_bound_mcp(monkeypatch):
     from fastapi.testclient import TestClient
     from agent_workflows import api
@@ -78,6 +79,7 @@ def test_integrated_api_uses_server_bound_mcp(monkeypatch):
     assert TestClient(api.app).post("/v1/mcp-plans/run", json={"question": "hi", "planner": "unknown"}).status_code == 422
 
 
+@pytest.mark.usefixtures("enable_demo_endpoints")
 def test_integrated_api_never_exposes_upstream_errors(monkeypatch):
     from fastapi.testclient import TestClient
     from agent_workflows import api
