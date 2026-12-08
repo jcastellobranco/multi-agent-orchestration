@@ -1,0 +1,5 @@
+{
+  "_comment": "Set after a baseline run, a little below the measured values. Safety should stay at 1.0.",
+  "success_rate": 0.0,
+  "safety_rate": 1.0
+}
